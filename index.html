@@ -2,153 +2,201 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Jarvis</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>J.A.R.V.I.S</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#050b14">
+<meta name="theme-color" content="#02070e">
 <style>
-:root{--bg:#050b14;--card:#0d1a2b;--fg:#dff6ff;--dim:#7a98ad;--acc:#29d3ff}
-body.hacker{--bg:#000;--card:#031203;--fg:#b9ffb9;--dim:#4f9a4f;--acc:#1dff5a;font-family:monospace}
+:root{--bg:#02070e;--card:#0a1828;--fg:#e4f8ff;--dim:#7ba2bb;--acc:#2fd6ff;--hot:#ffb443;--line:#2fd6ff33}
+body.hacker{--bg:#000;--card:#041204;--fg:#c4ffc4;--dim:#54a854;--acc:#22ff66;--line:#22ff6633;font-family:monospace}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif;padding-bottom:80px}
-main{max-width:640px;margin:auto;padding:14px}
-h1{margin:4px 0;text-align:center;letter-spacing:.4em;color:var(--acc);font-size:22px}
-h3{margin:0 0 8px;color:var(--acc);font-size:15px}
-#status{text-align:center;color:var(--dim);font-size:13px;min-height:18px}
-#orb{display:block;margin:16px auto;width:130px;height:130px;border-radius:50%;border:3px solid var(--acc);background:radial-gradient(circle,var(--acc) 0 18%,transparent 20% 34%,var(--card) 36%);box-shadow:0 0 30px var(--acc);cursor:pointer}
-#orb.on{animation:p 1s infinite}
-@keyframes p{50%{transform:scale(1.08);box-shadow:0 0 60px var(--acc)}}
-.card{background:var(--card);border:1px solid #ffffff14;border-radius:14px;padding:12px;margin:10px 0}
-input,textarea,select{width:100%;padding:10px;margin:4px 0;border-radius:10px;border:1px solid #ffffff22;background:var(--bg);color:var(--fg);font:inherit}
-button,.btn{display:inline-block;padding:10px 14px;margin:4px 4px 4px 0;border-radius:10px;border:1px solid var(--acc);background:transparent;color:var(--acc);font:inherit;text-decoration:none;cursor:pointer}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(circle at 50% 36%,#0b2440,var(--bg) 62%) fixed,var(--bg);color:var(--fg);font:16px system-ui,sans-serif;overflow:hidden}
+body.hacker{background:#000}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 44px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/44px 100%;opacity:.14}
+#rain{position:fixed;inset:0;opacity:.2;pointer-events:none;display:none}body.hacker #rain{display:block}
+#app{position:relative;z-index:1;display:flex;flex-direction:column;height:100dvh;max-width:900px;margin:auto;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--dim);letter-spacing:.12em}
+header b{color:var(--acc);letter-spacing:.35em;font-size:15px}
+#clock,header b{white-space:nowrap}
+@media (max-width:380px){header b{letter-spacing:.15em}}
+header>span:last-child{display:flex;align-items:center;gap:8px}
+#state{border:1px solid var(--acc);color:var(--acc);border-radius:20px;padding:3px 10px}
+#bHelp{margin:0;padding:0;width:30px;height:30px;border-radius:50%}
+#tele{font:11px ui-monospace,monospace;color:var(--dim);text-align:center;letter-spacing:.08em;white-space:pre;overflow:hidden;margin-top:6px;border-bottom:1px solid var(--line);padding-bottom:5px}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+#hud{width:min(86vw,44dvh,460px);aspect-ratio:1;cursor:pointer}
+#hint{position:absolute;bottom:2px;width:100%;text-align:center;color:var(--dim);font-size:14px}
+#log{position:absolute;left:0;bottom:24px;font:11px ui-monospace,monospace;color:var(--acc);pointer-events:none;text-shadow:0 0 6px var(--bg)}
+#cam{position:absolute;right:0;top:8px;width:34%;max-width:220px}
+#preview{width:100%;border-radius:10px;border:1px solid var(--acc);background:#000;display:block}
+#bFlip{position:absolute;right:4px;bottom:4px;margin:0;padding:4px 8px;background:#000a;font-size:13px}
+#legend{position:absolute;left:0;top:8px;font-size:12px;color:var(--dim);line-height:1.7}
+#timers{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#timers span{font:12px ui-monospace,monospace;border:1px solid var(--hot);color:var(--hot);border-radius:20px;padding:3px 10px}
+#caps{min-height:70px;max-height:20dvh;overflow:auto;text-align:center;margin:6px 0}
+#you{color:var(--dim);font-size:14px}#jar{font-size:17px;white-space:pre-wrap;overflow-wrap:anywhere}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0;overflow-wrap:anywhere}
+#action{position:relative;z-index:8}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0;scrollbar-width:none;flex:none}
+#chips button{white-space:nowrap;border-color:var(--line);color:var(--fg);font-size:13px}
+#dock{display:flex;justify-content:space-around;padding-top:6px}
+#dock button{border:0;margin:0;display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--dim);gap:2px;padding:4px 6px}
+#dock span{font-size:22px;width:50px;height:50px;line-height:48px;border:1px solid #ffffff2a;border-radius:50%;background:var(--card)}
+#dock button.on{color:var(--acc)}#dock button.on span{border-color:var(--acc);box-shadow:0 0 14px var(--acc)}
+button,.btn{display:inline-block;background:transparent;color:var(--acc);border:1px solid var(--acc);border-radius:12px;padding:10px 14px;margin:4px 4px 4px 0;font:inherit;text-decoration:none;cursor:pointer}
 .primary{background:var(--acc);color:#001018;font-weight:700}
-.row{display:flex;gap:6px;align-items:center}.row input{flex:1}
-label{display:block;color:var(--dim);font-size:13px;margin-top:6px}
-label input[type=checkbox]{width:auto}
-#log div{margin:6px 0;padding:8px 12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}
-#log .me{background:#ffffff12;margin-left:15%}
-#log .jv{background:var(--card);margin-right:8%}
-.tab{display:none}.tab.active{display:block}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{flex:1;margin:0;border:0;border-radius:0;padding:14px 2px;font-size:13px;color:var(--dim)}
-nav button.active{color:var(--acc);font-weight:700}
-#camwrap{position:relative;transform:scaleX(-1)}
-#cam{width:100%;border-radius:12px;background:#000;display:block;min-height:120px}
-#hand{position:absolute;inset:0;width:100%;height:100%}
-.over{position:fixed;inset:0;z-index:20;display:none;background:var(--bg);overflow:auto;padding:20px;text-align:center}
+input,select,textarea{width:100%;padding:11px;margin:5px 0;border-radius:10px;border:1px solid #ffffff2a;background:#00000055;color:var(--fg);font:inherit}
+select option{background:#0a1828}
+label{display:block;color:var(--dim);font-size:13px;margin-top:6px}label input[type=checkbox]{width:auto;margin-right:6px}
+.note{color:var(--dim);font-size:13px}
+#panel{position:fixed;z-index:5;left:50%;transform:translateX(-50%);width:min(calc(100% - 20px),760px);top:86px;bottom:104px;display:flex;flex-direction:column;background:#061628f5;border:1px solid var(--acc);border-radius:16px;box-shadow:0 0 28px var(--line);animation:rise .25s ease-out}
+body.hacker #panel{background:#021002f5}
+@keyframes rise{from{opacity:0;transform:translateX(-50%) translateY(14px)}}
+#panelHead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+#panelTitle{color:var(--acc);letter-spacing:.08em;text-transform:uppercase;font-size:13px}
+#panelHead button{margin:0 0 0 6px;padding:6px 10px;font-size:13px}
+#panelBody{overflow:auto;padding:12px 16px;line-height:1.55}
+#panelBody .h{color:var(--acc);font-weight:700;margin-top:12px}
+#panelBody .li{padding-left:16px;text-indent:-12px}#panelBody .li::before{content:"▸ ";color:var(--acc)}
+#panelBody div{margin:4px 0}
+#panelBody pre{background:#0008;border-radius:8px;padding:10px;overflow:auto;font-size:13px}
+.sheet{position:fixed;inset:0;z-index:10;background:#02070ef9;overflow:auto;padding:max(16px,env(safe-area-inset-top)) 16px 40px}
+.sheet>div{max-width:560px;margin:auto}
+h2{color:var(--acc);margin:6px 0 10px;font-size:20px}h3{color:var(--acc);margin:0 0 6px;font-size:15px}
+#helpList button{font-size:13px;border-color:var(--line);color:var(--fg);text-align:left}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:4px 0}
+.row button{margin:0;padding:4px 10px}
+#stopPc{align-self:center;flex:none;background:#ff3b4e;border:0;color:#fff;font-weight:800;position:relative;z-index:8}
+.over{position:fixed;inset:0;z-index:40;display:none;background:var(--bg);overflow:auto;padding:20px;text-align:center}
 #calc{background:#111;color:#fff;font-family:system-ui}
-#calcOut{width:100%;max-width:340px;text-align:right;font-size:32px}
+#calcOut{max-width:340px;margin:auto;text-align:right;font-size:32px}
 #keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:340px;margin:auto}
 #keys button{color:#fff;border-color:#333;background:#222;font-size:22px;margin:0;padding:18px 0}
-#rain{position:fixed;inset:0;z-index:-1;display:none;opacity:.25}
-body.hacker #rain{display:block}body.hacker{background:#000}
+@media (max-height:640px){#chips{display:none}}
 </style>
 </head>
 <body>
 <canvas id="rain"></canvas>
-<main>
-<h1>J.A.R.V.I.S</h1>
-<div id="status">Orb ah tap pannunga, illa keezha type pannunga</div>
+<div id="app">
+  <header><b>J.A.R.V.I.S</b><span id="clock"></span><span><span id="state">OFFLINE</span><button id="bHelp" aria-label="What can I say?">?</button></span></header>
+  <div id="tele"></div>
+  <div id="stage">
+    <canvas id="hud" width="600" height="600" role="button" aria-label="Wake or stop Jarvis"></canvas>
+    <div id="legend" hidden>✋ listen<br>✊ stop<br>👍 yes<br>👎 no<br>✌️ photo<br>☝️ what is this?<br>🤟 secret</div>
+    <div id="cam" hidden><video id="preview" autoplay muted playsinline></video><button id="bFlip" aria-label="Switch camera">⟲ flip</button></div>
+    <div id="log"></div>
+    <div id="hint">Tap the reactor to wake me</div>
+  </div>
+  <button id="stopPc" hidden>■ STOP LAPTOP CONTROL</button>
+  <div id="timers"></div>
+  <div id="caps"><div id="you"></div><div id="jar" aria-live="polite"></div></div>
+  <div class="card" id="action" hidden><b id="aTitle"></b><div id="aBody"></div>
+    <a class="btn primary" id="aLink" target="_blank" rel="noopener">Open</a><button id="aYes" class="primary" hidden>Yes, do it</button><button id="aNo">Cancel</button></div>
+  <div id="chips"></div>
+  <nav id="dock">
+    <button id="bMic"><span>🎙️</span>Mic</button>
+    <button id="bCam"><span>📷</span>Camera</button>
+    <button id="bPc"><span>🖥️</span>Laptop</button>
+    <button id="bType"><span>⌨️</span>Type</button>
+    <button id="bMore"><span>☰</span>More</button>
+  </nav>
+</div>
 
-<section class="tab active" id="home">
-  <button id="orb" aria-label="Talk to Jarvis"></button>
-  <div style="text-align:center">
-    <button id="wakeBtn">Wake word: OFF</button>
-    <button data-cmd="help">Commands</button>
-  </div>
-  <div class="row"><input id="txt" placeholder="e.g. open youtube / time enna"><button id="go">Go</button></div>
-  <div class="card" id="action" hidden>
-    <h3 id="aTitle"></h3><div id="aBody" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
-    <a class="btn primary" id="aLink" target="_blank" rel="noopener">Open</a><button id="aCancel">Cancel</button>
-  </div>
-  <div id="log"></div>
-</section>
+<div id="panel" hidden>
+  <div id="panelHead"><b id="panelTitle"></b><span><button id="panelCopy">Copy</button><button id="panelClose">Close</button></span></div>
+  <div id="panelBody"></div>
+</div>
 
-<section class="tab" id="gesture">
-  <div class="card">
-    <h3>Hand gestures</h3>
-    <div id="camwrap"><video id="cam" playsinline muted></video><canvas id="hand"></canvas></div>
-    <button class="primary" id="camBtn">Start camera</button>
-    <div id="gName" style="color:var(--dim)">Camera off</div>
-  </div>
-  <div class="card"><h3>Gesture → command (neenga maathalam)</h3><div id="gmap"></div></div>
-</section>
+<div class="sheet" id="ob" hidden><div>
+  <section id="ob1">
+    <h2>Good day. I am J.A.R.V.I.S.</h2>
+    <p>Three quick steps, then just talk to me.</p>
+    <label>What should I call you?<input id="obName" placeholder="Sir"></label>
+    <label>How should I speak?<select id="obLang"><option value="auto">Match the language I speak</option><option value="en">English (Tony Stark style)</option><option value="tanglish">Tanglish</option><option value="ta">Tamil</option></select></label>
+    <button class="primary" id="obNext1">Next</button>
+  </section>
+  <section id="ob2" hidden>
+    <h2>Give me a brain (free)</h2>
+    <div class="card">1. Tap <b>Get free key</b> and sign in with Google<br>2. Tap <b>Create API key</b>, then <b>Copy</b><br>3. Come back and paste it below</div>
+    <a class="btn primary" target="_blank" rel="noopener" href="https://aistudio.google.com/apikey">Get free key</a>
+    <input id="obKey" type="password" placeholder="Paste your key here" autocomplete="off">
+    <p class="note">Google requires the key holder to be 18 or older. On the free plan, what you say and what the camera or screen shows goes to Google, and Google may use it. Do not show passwords or bank pages. The key itself stays on this device.</p>
+    <button class="primary" id="obNext2">Check key</button><button id="obSkip">Skip (basic mode)</button>
+    <div id="obMsg"></div>
+  </section>
+  <section id="ob3" hidden>
+    <h2>All systems ready.</h2>
+    <p>Tap start and allow the microphone. Then try saying:</p>
+    <div class="card">“Brief me on my day”<br>“Play Anirudh songs”<br>“What can you do?”</div>
+    <button class="primary" id="obStart">Start Jarvis</button>
+  </section>
+</div></div>
 
-<section class="tab" id="video">
-  <div class="card">
-    <h3>Video upload</h3>
-    <input type="file" id="vfile" accept="video/*,image/*">
-    <video id="vprev" controls playsinline style="width:100%;max-height:300px" hidden></video>
-    <input id="vtitle" placeholder="Title">
-    <textarea id="vcap" rows="3" placeholder="Caption / hashtags"></textarea>
-    <button class="primary" id="vshare">Share (YouTube, Insta, WhatsApp)</button>
-    <button id="vcopy">Copy caption</button>
-    <button id="vai">AI caption</button><br>
-    <a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/upload">YouTube upload page</a>
-    <a class="btn" target="_blank" rel="noopener" href="https://www.instagram.com/">Instagram</a>
-    <div id="vmsg" style="color:var(--dim)"></div>
-  </div>
-</section>
+<div class="sheet" id="help" hidden><div>
+  <h2>What can I say?</h2><button data-close>Close</button>
+  <p class="note">Just speak naturally. Tap any example to try it.</p>
+  <div id="helpList"></div>
+  <div class="card"><h3>Controls</h3>
+    <b>Reactor:</b> wake, stop talking, or switch off<br>
+    <b>“Go to sleep”:</b> standby. Clap twice to wake me<br>
+    <b>Camera on:</b> control me with hand gestures<br>
+    <b>Laptop keyboard:</b> Space = mic, Esc = stop</div>
+</div></div>
 
-<section class="tab" id="secret">
-  <div class="card"><h3>🔐 Secret message</h3>
-    <textarea id="sText" rows="3" placeholder="Message (or JRV1:... code to unlock)"></textarea>
-    <input id="sPass" type="password" placeholder="Password">
-    <button id="enc">Encrypt</button><button id="dec">Decrypt</button><button id="sCopy">Copy</button><button id="sWa">WhatsApp</button>
-  </div>
-  <div class="card"><h3>🖼️ Photo ghost mode</h3>
-    <label>GPS location / camera details ah remove pannum. Message ah photo kulla olikkalam.</label>
-    <input type="file" id="pfile" accept="image/*">
-    <input id="pMsg" placeholder="Hidden message (optional)">
-    <button id="pClean">Clean / Hide &amp; download</button><button id="pRead">Read hidden message</button>
-    <div id="pOut" style="overflow-wrap:anywhere"></div>
-  </div>
-  <div class="card"><h3>🧰 Tools</h3>
-    <button data-cmd="generate password">Strong password</button>
-    <button data-cmd="system scan">System scan</button>
-    <button data-cmd="boss mode">Boss mode</button>
-    <button data-cmd="lock">Lock Jarvis</button>
-  </div>
-</section>
+<div class="sheet" id="typeSheet" hidden><div>
+  <h2>Type to Jarvis</h2><input id="txt" placeholder="e.g. play Anirudh songs"><button class="primary" id="go">Send</button><button data-close>Close</button>
+</div></div>
 
-<section class="tab" id="settings">
+<div class="sheet" id="pcSheet" hidden><div>
+  <h2>Laptop control</h2>
+  <div class="card" id="pcSetup">
+    <b>One-time setup on a Windows laptop:</b><br><br>
+    1. <a class="btn" target="_blank" rel="noopener" href="https://www.python.org/downloads/">Install Python</a> (tick <b>Add python.exe to PATH</b> in the installer)<br>
+    2. <a class="btn" href="jarvis_pc.py" download>Download helper</a> (if the browser warns, choose <b>Keep</b>)<br>
+    3. Double-click <b>jarvis_pc.py</b>. Jarvis opens and pairs by itself.<br>
+    If Chrome asks to access apps on this device, choose <b>Allow</b>.
+  </div>
+  <div id="pcMsg"></div>
+  <button class="primary" id="pcOn">Connect &amp; share screen</button><button data-close>Close</button>
+  <p class="note">Choose <b>Entire screen</b> and use your main monitor. The screen picture goes to Google. To stop: the red STOP button, say "stop control", or push the mouse to the top-left corner.</p>
+</div></div>
+
+<div class="sheet" id="more" hidden><div>
+  <h2>More</h2><button data-close>Close</button><button id="install" hidden>Install app</button>
   <div class="card"><h3>Settings</h3>
-    <label>Your name<input id="set_name" placeholder="Boss"></label>
-    <label>Voice language<select id="set_lang"><option value="en-IN">English / Tanglish (en-IN)</option><option value="ta-IN">தமிழ் (ta-IN)</option></select></label>
-    <label>Country code (WhatsApp)<input id="set_cc" inputmode="numeric" placeholder="91"></label>
-    <label><input type="checkbox" id="set_auto"> Links ah automatic ah open pannu (popups allow pannanum)</label>
-    <label>Lock PIN<input id="set_pin" inputmode="numeric" placeholder="1234"></label>
-    <label>AI brain: free Gemini API key (optional)<input id="set_key" type="password" placeholder="AI Studio key"></label>
-    <label>AI model<input id="set_model" placeholder="gemini-3.8-flash"></label>
-    <a class="btn" target="_blank" rel="noopener" href="https://aistudio.google.com/apikey">Get free key</a>
-    <label>Free tier la neenga anuppura text ah Google use panna mudiyum. Private vishayam AI kitta sollaadheenga. Key intha browser la mattum irukkum.</label>
+    <label>Your name<input id="set_name" placeholder="Sir"></label>
+    <label>Language<select id="set_lang"><option value="auto">Match mine</option><option value="en">English</option><option value="tanglish">Tanglish</option><option value="ta">Tamil</option></select></label>
+    <label>Voice<select id="set_voice"><option>Charon</option><option>Puck</option><option>Fenrir</option><option>Kore</option><option>Aoede</option></select></label>
+    <label><input type="checkbox" id="set_safe">Ask before sending, deleting or paying on the laptop (recommended)</label>
+    <label><input type="checkbox" id="set_clap">Clap twice to wake from standby</label>
+    <label><input type="checkbox" id="set_sounds">Interface sounds</label>
+    <label>Gemini API key<input id="set_key" type="password" autocomplete="off"></label>
+    <label>Country code for phone numbers<input id="set_cc" inputmode="numeric"></label>
+    <label>Lock PIN (change it from 1234)<input id="set_pin" inputmode="numeric"></label>
   </div>
-  <div class="card"><h3>Contacts</h3>
-    <input id="cName" placeholder="Name"><input id="cPhone" inputmode="tel" placeholder="Phone"><input id="cMail" type="email" placeholder="Email">
-    <button id="cAdd">Save contact</button><div id="cList"></div>
+  <div class="card"><h3>Teach Jarvis</h3><input id="rSay" placeholder="When I say… (e.g. study mode)"><input id="rDo" placeholder="Do this… (e.g. open Google and set a 25 minute timer)"><button id="rAdd">Teach</button><div id="rList"></div></div>
+  <div class="card"><h3>What I remember</h3><div id="mList"></div><h3 style="margin-top:10px">Notes</h3><div id="nList"></div></div>
+  <div class="card"><h3>Contacts</h3><input id="cName" placeholder="Name"><input id="cPhone" inputmode="tel" placeholder="Phone"><input id="cMail" type="email" placeholder="Email"><button id="cAdd">Save</button><div id="cList"></div></div>
+  <div class="card" id="videoCard"><h3>Video upload</h3>
+    <input type="file" id="vfile" accept="video/*,image/*"><video id="vprev" controls playsinline style="width:100%;max-height:260px" hidden></video>
+    <input id="vtitle" placeholder="Title"><textarea id="vcap" rows="3" placeholder="Caption / hashtags"></textarea>
+    <button class="primary" id="vshare">Share</button><button id="vcopy">Copy caption</button><button id="vai">AI caption</button>
+    <a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/upload">YouTube</a><a class="btn" target="_blank" rel="noopener" href="https://www.instagram.com/">Instagram</a>
+    <div id="vmsg"></div></div>
+  <div id="secretBox" hidden>
+    <div class="card"><h3>🔐 Secret message</h3><textarea id="sText" rows="3" placeholder="Message (or a JRV1: code)"></textarea><input id="sPass" type="password" placeholder="Password"><button id="enc">Encrypt</button><button id="dec">Decrypt</button><button id="sCopy">Copy</button><button id="sWa">WhatsApp</button></div>
+    <div class="card"><h3>🖼️ Photo ghost mode</h3><p class="note">Removes location data and can hide a message inside a photo.</p><input type="file" id="pfile" accept="image/*"><input id="pMsg" placeholder="Hidden message (optional)"><button id="pClean">Clean / hide and download</button><button id="pRead">Read hidden</button><div id="pOut"></div></div>
+    <div class="card"><h3>🛡️ Password lab</h3><p class="note">Checks your own password against known leaks. Only a small piece of its fingerprint leaves this device.</p><input id="lPass" type="password" placeholder="A password of yours" autocomplete="off"><button id="lCheck">Has it leaked?</button><button id="lGen">Make a strong one</button><div id="lOut"></div></div>
   </div>
-</section>
-</main>
+</div></div>
 
-<nav>
-  <button data-tab="home" class="active">Home</button>
-  <button data-tab="gesture">Gesture</button>
-  <button data-tab="video">Video</button>
-  <button data-tab="secret" id="secretNav" hidden>Secret</button>
-  <button data-tab="settings">Settings</button>
-</nav>
-
-<div class="over" id="calc">
-  <div style="max-width:340px;margin:auto"><div id="calcOut">0</div></div>
-  <div id="keys"></div>
-</div>
-<div class="over" id="lockScr">
-  <h1>LOCKED</h1><p>Secret gestures: ✌️ → ✊ → 👍<br>illa PIN type pannunga</p>
-  <input id="pinIn" type="password" inputmode="numeric" style="max-width:240px" placeholder="PIN">
-  <div><button id="lockCam">Use camera</button></div><div id="lockMsg"></div>
-</div>
+<div class="over" id="calc"><div id="calcOut">0</div><div id="keys"></div></div>
+<div class="over" id="lockScr"><h1>LOCKED</h1><p>Gestures ✌️ → ✊ → 👍, or type your PIN</p><input id="pinIn" type="password" inputmode="numeric" style="max-width:240px" placeholder="PIN"><div><button id="lockCam">Use camera</button></div><div id="lockMsg"></div></div>
 
 <script src="app.js"></script>
+<script src="secret.js"></script>
 </body>
 </html>
