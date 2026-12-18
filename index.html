@@ -8,18 +8,22 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#02070e">
 <style>
-:root{--bg:#02070e;--card:#0a1828;--fg:#e4f8ff;--dim:#7ba2bb;--acc:#2fd6ff;--hot:#ffb443;--line:#2fd6ff33}
+:root{--bg:#02070e;--card:#0a1828;--fg:#e4f8ff;--dim:#7ba2bb;--acc:#2fd6ff;--hot:#ffb443;--line:#2fd6ff33;--glow:#0b2440}
+body[data-theme=ironman]{--bg:#0a0305;--card:#1c0b0d;--fg:#fff1e0;--dim:#c79a82;--acc:#ffc542;--hot:#ff4d4d;--line:#ffc54233;--glow:#3a0e12}
+body[data-theme=violet]{--bg:#06030f;--card:#150b2a;--fg:#f1e8ff;--dim:#a995c9;--acc:#b78cff;--hot:#ff7ad9;--line:#b78cff33;--glow:#26104a}
+body[data-theme=emerald]{--bg:#020a07;--card:#0a1c15;--fg:#e4fff3;--dim:#7bb99c;--acc:#2fe6a0;--hot:#ffd24a;--line:#2fe6a033;--glow:#0a3a28}
+body[data-theme=stealth]{--bg:#050505;--card:#141414;--fg:#eeeeee;--dim:#8a8a8a;--acc:#d8d8d8;--hot:#ffffff;--line:#ffffff22;--glow:#1b1b1b}
 body.hacker{--bg:#000;--card:#041204;--fg:#c4ffc4;--dim:#54a854;--acc:#22ff66;--line:#22ff6633;font-family:monospace}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%}
-body{background:radial-gradient(circle at 50% 36%,#0b2440,var(--bg) 62%) fixed,var(--bg);color:var(--fg);font:16px system-ui,sans-serif;overflow:hidden}
+body{background:radial-gradient(circle at 50% 36%,var(--glow),var(--bg) 62%) fixed,var(--bg);color:var(--fg);font:16px system-ui,sans-serif;overflow:hidden}
 body.hacker{background:#000}
 body::after{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 44px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/44px 100%;opacity:.14}
 #rain{position:fixed;inset:0;opacity:.2;pointer-events:none;display:none}body.hacker #rain{display:block}
 #app{position:relative;z-index:1;display:flex;flex-direction:column;height:100dvh;max-width:900px;margin:auto;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--dim);letter-spacing:.12em}
-header b{color:var(--acc);letter-spacing:.35em;font-size:15px}
+header b{color:var(--acc);letter-spacing:.35em;font-size:15px;text-shadow:0 0 12px var(--acc)}
 #clock,header b{white-space:nowrap}
 @media (max-width:380px){header b{letter-spacing:.15em}}
 header>span:last-child{display:flex;align-items:center;gap:8px}
@@ -38,7 +42,7 @@ header>span:last-child{display:flex;align-items:center;gap:8px}
 #timers span{font:12px ui-monospace,monospace;border:1px solid var(--hot);color:var(--hot);border-radius:20px;padding:3px 10px}
 #caps{min-height:70px;max-height:20dvh;overflow:auto;text-align:center;margin:6px 0}
 #you{color:var(--dim);font-size:14px}#jar{font-size:17px;white-space:pre-wrap;overflow-wrap:anywhere}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0;overflow-wrap:anywhere}
+.card{background:linear-gradient(160deg,var(--card),#00000066);border:1px solid var(--line);border-radius:16px;padding:12px;margin:8px 0;overflow-wrap:anywhere;box-shadow:0 0 18px var(--line),inset 0 1px 0 #ffffff12;backdrop-filter:blur(8px)}
 #action{position:relative;z-index:8}
 #chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0;scrollbar-width:none;flex:none}
 #chips button{white-space:nowrap;border-color:var(--line);color:var(--fg);font-size:13px}
@@ -46,13 +50,14 @@ header>span:last-child{display:flex;align-items:center;gap:8px}
 #dock button{border:0;margin:0;display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--dim);gap:2px;padding:4px 6px}
 #dock span{font-size:22px;width:50px;height:50px;line-height:48px;border:1px solid #ffffff2a;border-radius:50%;background:var(--card)}
 #dock button.on{color:var(--acc)}#dock button.on span{border-color:var(--acc);box-shadow:0 0 14px var(--acc)}
-button,.btn{display:inline-block;background:transparent;color:var(--acc);border:1px solid var(--acc);border-radius:12px;padding:10px 14px;margin:4px 4px 4px 0;font:inherit;text-decoration:none;cursor:pointer}
-.primary{background:var(--acc);color:#001018;font-weight:700}
+button,.btn{transition:transform .12s,box-shadow .2s;display:inline-block;background:transparent;color:var(--acc);border:1px solid var(--acc);border-radius:12px;padding:10px 14px;margin:4px 4px 4px 0;font:inherit;text-decoration:none;cursor:pointer}
+.primary{background:var(--acc);color:#001018;font-weight:700;box-shadow:0 0 14px var(--line)}
+button:active,.btn:active{transform:scale(.96)}
 input,select,textarea{width:100%;padding:11px;margin:5px 0;border-radius:10px;border:1px solid #ffffff2a;background:#00000055;color:var(--fg);font:inherit}
-select option{background:#0a1828}
+select option{background:var(--card)}
 label{display:block;color:var(--dim);font-size:13px;margin-top:6px}label input[type=checkbox]{width:auto;margin-right:6px}
 .note{color:var(--dim);font-size:13px}
-#panel{position:fixed;z-index:5;left:50%;transform:translateX(-50%);width:min(calc(100% - 20px),760px);top:86px;bottom:104px;display:flex;flex-direction:column;background:#061628f5;border:1px solid var(--acc);border-radius:16px;box-shadow:0 0 28px var(--line);animation:rise .25s ease-out}
+#panel{position:fixed;z-index:5;left:50%;transform:translateX(-50%);width:min(calc(100% - 20px),760px);top:86px;bottom:104px;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--acc);border-radius:16px;box-shadow:0 0 28px var(--line);animation:rise .25s ease-out}
 body.hacker #panel{background:#021002f5}
 @keyframes rise{from{opacity:0;transform:translateX(-50%) translateY(14px)}}
 #panelHead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
@@ -63,22 +68,27 @@ body.hacker #panel{background:#021002f5}
 #panelBody .li{padding-left:16px;text-indent:-12px}#panelBody .li::before{content:"▸ ";color:var(--acc)}
 #panelBody div{margin:4px 0}
 #panelBody pre{background:#0008;border-radius:8px;padding:10px;overflow:auto;font-size:13px}
-.sheet{position:fixed;inset:0;z-index:10;background:#02070ef9;overflow:auto;padding:max(16px,env(safe-area-inset-top)) 16px 40px}
+.sheet{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;padding:max(16px,env(safe-area-inset-top)) 16px 40px}
 .sheet>div{max-width:560px;margin:auto}
 h2{color:var(--acc);margin:6px 0 10px;font-size:20px}h3{color:var(--acc);margin:0 0 6px;font-size:15px}
 #helpList button{font-size:13px;border-color:var(--line);color:var(--fg);text-align:left}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:4px 0}
 .row button{margin:0;padding:4px 10px}
-#stopPc{align-self:center;flex:none;background:#ff3b4e;border:0;color:#fff;font-weight:800;position:relative;z-index:8}
+#stopPc,#stopPhone{align-self:center;flex:none;background:#ff3b4e;border:0;color:#fff;font-weight:800;position:relative;z-index:8}
 .over{position:fixed;inset:0;z-index:40;display:none;background:var(--bg);overflow:auto;padding:20px;text-align:center}
 #calc{background:#111;color:#fff;font-family:system-ui}
 #calcOut{max-width:340px;margin:auto;text-align:right;font-size:32px}
 #keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:340px;margin:auto}
 #keys button{color:#fff;border-color:#333;background:#222;font-size:22px;margin:0;padding:18px 0}
+#boot{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s;cursor:pointer}
+#boot pre{font:14px/1.7 ui-monospace,monospace;color:var(--acc);text-shadow:0 0 8px var(--acc);margin:0;min-height:12em;white-space:pre-wrap}
+#boot small{color:var(--dim);margin-top:14px}
+.android #pDownload{display:none}
 @media (max-height:640px){#chips{display:none}}
 </style>
 </head>
 <body>
+<div id="boot"><pre id="bootText"></pre><small>tap to skip</small></div>
 <canvas id="rain"></canvas>
 <div id="app">
   <header><b>J.A.R.V.I.S</b><span id="clock"></span><span><span id="state">OFFLINE</span><button id="bHelp" aria-label="What can I say?">?</button></span></header>
@@ -91,6 +101,7 @@ h2{color:var(--acc);margin:6px 0 10px;font-size:20px}h3{color:var(--acc);margin:
     <div id="hint">Tap the reactor to wake me</div>
   </div>
   <button id="stopPc" hidden>■ STOP LAPTOP CONTROL</button>
+  <button id="stopPhone" hidden>■ STOP PHONE TASK</button>
   <div id="timers"></div>
   <div id="caps"><div id="you"></div><div id="jar" aria-live="polite"></div></div>
   <div class="card" id="action" hidden><b id="aTitle"></b><div id="aBody"></div>
@@ -166,10 +177,19 @@ h2{color:var(--acc);margin:6px 0 10px;font-size:20px}h3{color:var(--acc);margin:
 
 <div class="sheet" id="more" hidden><div>
   <h2>More</h2><button data-close>Close</button><button id="install" hidden>Install app</button>
+  <div class="card" id="phoneCard"><h3>Phone app (Android)</h3>
+    <p class="note" id="phoneNote"></p>
+    <a class="btn primary" id="pDownload" href="https://github.com/sanju26012009-arch/jarvis/releases/download/latest/Jarvis.apk">Download the Jarvis app</a>
+    <div id="phoneBtns" hidden><button id="pEnable">Allow screen control</button><button id="pNotif">Notification access</button><button id="pBg">Keep running in background</button><button id="pAwake">Keep screen awake</button></div>
+  </div>
   <div class="card"><h3>Settings</h3>
     <label>Your name<input id="set_name" placeholder="Sir"></label>
     <label>Language<select id="set_lang"><option value="auto">Match mine</option><option value="en">English</option><option value="tanglish">Tanglish</option><option value="ta">Tamil</option></select></label>
-    <label>Voice<select id="set_voice"><option>Charon</option><option>Puck</option><option>Fenrir</option><option>Kore</option><option>Aoede</option></select></label>
+    <label>Voice (30 to choose from)<select id="set_voice"></select></label>
+    <label>Personality<select id="set_style"></select></label>
+    <label>Brain<select id="set_model"></select></label>
+    <label>Theme<select id="set_theme"></select></label>
+    <label>Offline voice (basic mode)<select id="set_bvoice"></select></label>
     <label><input type="checkbox" id="set_safe">Ask before sending, deleting or paying on the laptop (recommended)</label>
     <label><input type="checkbox" id="set_clap">Clap twice to wake from standby</label>
     <label><input type="checkbox" id="set_sounds">Interface sounds</label>
@@ -178,6 +198,7 @@ h2{color:var(--acc);margin:6px 0 10px;font-size:20px}h3{color:var(--acc);margin:
     <label>Lock PIN (change it from 1234)<input id="set_pin" inputmode="numeric"></label>
   </div>
   <div class="card"><h3>Teach Jarvis</h3><input id="rSay" placeholder="When I say… (e.g. study mode)"><input id="rDo" placeholder="Do this… (e.g. open Google and set a 25 minute timer)"><button id="rAdd">Teach</button><div id="rList"></div></div>
+  <div class="card"><h3>Skills Jarvis built</h3><p class="note">New abilities Jarvis wrote for itself. Each one needed your approval.</p><div id="skList"></div></div>
   <div class="card"><h3>What I remember</h3><div id="mList"></div><h3 style="margin-top:10px">Notes</h3><div id="nList"></div></div>
   <div class="card"><h3>Contacts</h3><input id="cName" placeholder="Name"><input id="cPhone" inputmode="tel" placeholder="Phone"><input id="cMail" type="email" placeholder="Email"><button id="cAdd">Save</button><div id="cList"></div></div>
   <div class="card" id="videoCard"><h3>Video upload</h3>
