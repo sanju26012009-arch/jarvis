@@ -63,7 +63,7 @@ public class Bridge {
     /* ---------- entry point ---------- */
 
     @JavascriptInterface
-    public void call(final String id, final String name, final String args) {
+    public void invoke(final String id, final String name, final String args) {
         pool.execute(() -> {
             JSONObject out;
             try {
