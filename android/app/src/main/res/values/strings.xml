@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Jarvis</string>
+    <string name="a11y_description">Lets Jarvis read what is on the screen and tap, type and swipe for you, only after you allow it inside the Jarvis app. Password fields are never read.</string>
+</resources>
