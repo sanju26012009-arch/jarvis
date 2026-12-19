@@ -25,6 +25,15 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;background:lin
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--dim);letter-spacing:.12em}
 header b{color:var(--acc);letter-spacing:.35em;font-size:15px;text-shadow:0 0 12px var(--acc)}
 #clock,header b{white-space:nowrap}
+#orbLabel,#orbSettings{display:none}
+body.orb{background:#000}body.orb::after{display:none}
+body.orb #orbLabel{display:block;position:absolute;left:0;bottom:4px;width:100%;text-align:center;color:var(--dim);font-size:15px;letter-spacing:.16em;pointer-events:none}
+body.orb #orbSettings{display:inline-block;background:none;border:0;box-shadow:none;color:var(--dim);font-size:14px;letter-spacing:.1em;padding:6px 8px;margin:0}
+body.orb header b,body.orb #clock,body.orb #state,body.orb #tele,body.orb #chips,body.orb #hint{display:none}
+body.orb header{justify-content:flex-end}
+body.orb #bHelp{opacity:.5}
+body.orb #hud{width:min(94vw,54dvh,540px)}
+body.orb #dock{opacity:.6}
 @media (max-width:380px){header b{letter-spacing:.15em}}
 header>span:last-child{display:flex;align-items:center;gap:8px}
 #state{border:1px solid var(--acc);color:var(--acc);border-radius:20px;padding:3px 10px}
@@ -91,7 +100,7 @@ h2{color:var(--acc);margin:6px 0 10px;font-size:20px}h3{color:var(--acc);margin:
 <div id="boot"><pre id="bootText"></pre><small>tap to skip</small></div>
 <canvas id="rain"></canvas>
 <div id="app">
-  <header><b>J.A.R.V.I.S</b><span id="clock"></span><span><span id="state">OFFLINE</span><button id="bHelp" aria-label="What can I say?">?</button></span></header>
+  <header><b>J.A.R.V.I.S</b><span id="clock"></span><span><span id="state">OFFLINE</span><button id="orbSettings" aria-label="Settings">settings</button><button id="bHelp" aria-label="What can I say?">?</button></span></header>
   <div id="tele"></div>
   <div id="stage">
     <canvas id="hud" width="600" height="600" role="button" aria-label="Wake or stop Jarvis"></canvas>
@@ -99,6 +108,7 @@ h2{color:var(--acc);margin:6px 0 10px;font-size:20px}h3{color:var(--acc);margin:
     <div id="cam" hidden><video id="preview" autoplay muted playsinline></video><button id="bFlip" aria-label="Switch camera">⟲ flip</button></div>
     <div id="log"></div>
     <div id="hint">Tap the reactor to wake me</div>
+    <div id="orbLabel" aria-live="polite">tap to wake</div>
   </div>
   <button id="stopPc" hidden>■ STOP LAPTOP CONTROL</button>
   <button id="stopPhone" hidden>■ STOP PHONE TASK</button>
@@ -189,9 +199,11 @@ h2{color:var(--acc);margin:6px 0 10px;font-size:20px}h3{color:var(--acc);margin:
     <label>Personality<select id="set_style"></select></label>
     <label>Brain<select id="set_model"></select></label>
     <label>Theme<select id="set_theme"></select></label>
+    <label>Look<select id="set_look"></select></label>
     <label>Offline voice (basic mode)<select id="set_bvoice"></select></label>
     <label><input type="checkbox" id="set_safe">Ask before sending, deleting or paying on the laptop (recommended)</label>
     <label><input type="checkbox" id="set_clap">Clap twice to wake from standby</label>
+    <label><input type="checkbox" id="set_wakeword">Hey Jarvis: wake me by voice, hands-free (the phone's speech recogniser may use Google's servers; notification sounds are muted while it listens)</label>
     <label><input type="checkbox" id="set_sounds">Interface sounds</label>
     <label>Gemini API key<input id="set_key" type="password" autocomplete="off"></label>
     <label>Country code for phone numbers<input id="set_cc" inputmode="numeric"></label>
