@@ -3,6 +3,11 @@ package app.jarvis;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -19,6 +24,8 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONObject;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -30,7 +37,11 @@ public class MainActivity extends Activity {
     static final String HOME = "https://" + HOST + "/jarvis/";
     static final int REQ_FILE = 11;
 
+    static volatile MainActivity current;
+    static volatile String pendingWake;
+
     volatile boolean resumed = false;
+    private volatile boolean pageLoaded = false;
     private WebView web;
     private Bridge bridge;
     private ValueCallback<Uri[]> fileCallback;
@@ -41,6 +52,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        current = this;
+        WakeWord.restoreIfStuck(this);
         getWindow().setStatusBarColor(Color.parseColor("#02070E"));
         getWindow().setNavigationBarColor(Color.parseColor("#02070E"));
 
@@ -72,6 +85,12 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {
                 }
                 return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                pageLoaded = true;
+                flushWake(2500);
             }
 
             @Override
@@ -125,6 +144,61 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) {
             ensure(new String[]{Manifest.permission.POST_NOTIFICATIONS}, () -> { }, () -> { });
         }
+    }
+
+    /** Runs JavaScript in the page from any thread. */
+    void js(final String code) {
+        runOnUiThread(() -> {
+            if (web != null) web.evaluateJavascript(code, null);
+        });
+    }
+
+    private void flushWake(long delayMs) {
+        final String w = pendingWake;
+        if (w == null || !pageLoaded || web == null) return;
+        pendingWake = null;
+        web.postDelayed(() -> js("window.__jvWake&&window.__jvWake(" + JSONObject.quote(w) + ")"), delayMs);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        flushWake(300);
+    }
+
+    /** "Hey Jarvis" was heard: hand the sentence to the page. */
+    static void deliverWake(Context ctx, String text) {
+        MainActivity a = current;
+        if (a != null && a.pageLoaded) {
+            a.js("window.__jvWake&&window.__jvWake(" + JSONObject.quote(text) + ")");
+            return;
+        }
+        // The page is not running (the app was closed): open it, and leave a tap-to-open notice in case Android blocks that.
+        pendingWake = text;
+        Intent open = new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        try {
+            ctx.startActivity(open);
+        } catch (Throwable ignored) {
+        }
+        try {
+            NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+            nm.createNotificationChannel(new NotificationChannel("jarvis_wake", "Jarvis heard you", NotificationManager.IMPORTANCE_HIGH));
+            nm.notify(2, new Notification.Builder(ctx, "jarvis_wake")
+                    .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                    .setContentTitle("Jarvis heard you")
+                    .setContentText("Tap to open Jarvis")
+                    .setContentIntent(PendingIntent.getActivity(ctx, 1, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
+                    .setAutoCancel(true)
+                    .setTimeoutAfter(10000)
+                    .build());
+        } catch (Throwable ignored) {
+        }
+    }
+
+    static void deliverProblem(String message) {
+        MainActivity a = current;
+        if (a != null && a.pageLoaded) a.js("window.__jvWakeProblem&&window.__jvWakeProblem(" + JSONObject.quote(message) + ")");
     }
 
     /** Asks for runtime permissions (UI thread only), then runs ok or no. */
@@ -182,6 +256,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (current == this) current = null;
+        pageLoaded = false;
         if (web != null) web.destroy();
         super.onDestroy();
     }
