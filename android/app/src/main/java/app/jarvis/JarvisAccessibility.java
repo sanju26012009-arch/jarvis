@@ -3,14 +3,25 @@ package app.jarvis;
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
 import android.content.Intent;
+import android.animation.ValueAnimator;
+import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Base64;
 import android.util.DisplayMetrics;
 import android.view.Display;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
@@ -27,6 +38,80 @@ public class JarvisAccessibility extends AccessibilityService {
     static volatile JarvisAccessibility instance;
 
     private final ArrayList<AccessibilityNodeInfo> nodes = new ArrayList<>();
+    private final Handler ui = new Handler(Looper.getMainLooper());
+
+    /** A white ring that grows and fades where Jarvis touches the screen, so the user can see every tap. */
+    private static final class RingView extends View {
+        private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float t = 0f;
+        private final float max;
+
+        RingView(Context c, float maxPx) {
+            super(c);
+            max = maxPx;
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setStrokeWidth(maxPx / 22f);
+            stroke.setColor(Color.WHITE);
+            dot.setStyle(Paint.Style.FILL);
+            dot.setColor(Color.WHITE);
+        }
+
+        void progress(float v) {
+            t = v;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float cx = getWidth() / 2f, cy = getHeight() / 2f;
+            float fade = 1f - t;
+            float r = max * (0.18f + 0.32f * t);
+            stroke.setAlpha((int) (235 * fade));
+            dot.setAlpha((int) (90 * fade));
+            c.drawCircle(cx, cy, r, stroke);
+            c.drawCircle(cx, cy, max * 0.07f * (1f - 0.5f * t), dot);
+        }
+    }
+
+    /** Shows the tap ring at screen position x,y. Safe to call from any thread; never throws. */
+    void ring(final float x, final float y) {
+        ui.post(() -> {
+            try {
+                final WindowManager wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
+                if (wm == null) return;
+                final int size = Math.round(88 * getResources().getDisplayMetrics().density);
+                final RingView v = new RingView(this, size);
+                WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                        size, size,
+                        WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                                | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                        PixelFormat.TRANSLUCENT);
+                lp.gravity = Gravity.TOP | Gravity.START;
+                lp.x = Math.round(x - size / 2f);
+                lp.y = Math.round(y - size / 2f);
+                wm.addView(v, lp);
+                ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
+                a.setDuration(520);
+                a.addUpdateListener(an -> v.progress((float) an.getAnimatedValue()));
+                a.addListener(new android.animation.AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(android.animation.Animator an) {
+                        try {
+                            wm.removeView(v);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                });
+                a.start();
+            } catch (Throwable ignored) {
+                // A missing ring must never stop a tap.
+            }
+        });
+    }
 
     @Override
     protected void onServiceConnected() {
@@ -111,7 +196,12 @@ public class JarvisAccessibility extends AccessibilityService {
 
     private boolean clickNode(AccessibilityNodeInfo n) {
         for (AccessibilityNodeInfo p = n; p != null; p = p.getParent()) {
-            if (p.isClickable() && p.isEnabled()) return p.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            if (p.isClickable() && p.isEnabled()) {
+                Rect b = new Rect();
+                p.getBoundsInScreen(b);
+                ring(b.centerX(), b.centerY());
+                return p.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            }
         }
         Rect r = new Rect();
         n.getBoundsInScreen(r);
@@ -132,6 +222,7 @@ public class JarvisAccessibility extends AccessibilityService {
     boolean tap(float x, float y) {
         Path p = new Path();
         p.moveTo(x, y);
+        ring(x, y);
         return gesture(p, 60);
     }
 
@@ -139,6 +230,9 @@ public class JarvisAccessibility extends AccessibilityService {
         Path p = new Path();
         p.moveTo(x1, y1);
         p.lineTo(x2, y2);
+        ring(x1, y1);
+        final long delay = Math.max(1, ms);
+        ui.postDelayed(() -> ring(x2, y2), delay);
         return gesture(p, ms);
     }
 

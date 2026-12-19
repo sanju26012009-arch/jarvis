@@ -21,6 +21,7 @@ import android.os.Vibrator;
 import android.provider.AlarmClock;
 import android.provider.ContactsContract;
 import android.provider.Settings;
+import android.speech.SpeechRecognizer;
 import android.telephony.SmsManager;
 import android.util.DisplayMetrics;
 import android.view.WindowManager;
@@ -122,6 +123,12 @@ public class Bridge {
                 return keepAwake(a.optBoolean("on", true));
             case "background":
                 return background(a.optBoolean("on", true));
+            case "wake_service":
+                return wakeService(a.optBoolean("on", true));
+            case "wake":
+                return JarvisService.setListening(a.optBoolean("on", true))
+                        ? ok("listening", a.optBoolean("on", true))
+                        : bad("Hey Jarvis is not running. Turn it on in Settings.");
             case "notifications":
                 return notifications(a.optInt("limit", 15));
             case "enable_control":
@@ -207,6 +214,11 @@ public class Bridge {
     }
 
     private boolean confirm(final String title, final String message) throws InterruptedException {
+        return choose(title, message, null) > 0;
+    }
+
+    /** Shows Allow / Deny, plus an optional longer Allow. Returns 0 for Deny, 1 for Allow, 2 for the longer Allow. */
+    private int choose(final String title, final String message, final String longer) throws InterruptedException {
         if (!act.resumed) {
             try {
                 ctx().startActivity(new Intent(act, MainActivity.class)
@@ -218,19 +230,27 @@ public class Bridge {
         }
         if (!act.resumed) throw new IllegalStateException("Open the Jarvis app so you can approve this on the screen.");
         final CountDownLatch latch = new CountDownLatch(1);
-        final boolean[] yes = {false};
-        act.runOnUiThread(() -> new AlertDialog.Builder(act)
-                .setTitle(title)
-                .setMessage(message)
-                .setCancelable(false)
-                .setPositiveButton("Allow", (d, w) -> {
-                    yes[0] = true;
+        final int[] answer = {0};
+        act.runOnUiThread(() -> {
+            AlertDialog.Builder b = new AlertDialog.Builder(act)
+                    .setTitle(title)
+                    .setMessage(message)
+                    .setCancelable(false)
+                    .setPositiveButton("Allow", (d, w) -> {
+                        answer[0] = 1;
+                        latch.countDown();
+                    })
+                    .setNegativeButton("Deny", (d, w) -> latch.countDown());
+            if (longer != null) {
+                b.setNeutralButton(longer, (d, w) -> {
+                    answer[0] = 2;
                     latch.countDown();
-                })
-                .setNegativeButton("Deny", (d, w) -> latch.countDown())
-                .show());
+                });
+            }
+            b.show();
+        });
         latch.await(120, TimeUnit.SECONDS);
-        return yes[0];
+        return answer[0];
     }
 
     /* ---------- device ---------- */
@@ -254,6 +274,8 @@ public class Bridge {
         put(o, "callPermission", granted(Manifest.permission.CALL_PHONE));
         put(o, "contactsPermission", granted(Manifest.permission.READ_CONTACTS));
         put(o, "background", JarvisService.running);
+        put(o, "wakeService", JarvisService.wakeEnabled);
+        put(o, "wakeAvailable", SpeechRecognizer.isRecognitionAvailable(act));
         return o;
     }
 
@@ -377,6 +399,21 @@ public class Bridge {
         return ok("background", on);
     }
 
+    private JSONObject wakeService(boolean on) {
+        try {
+            if (on) {
+                if (!granted(Manifest.permission.RECORD_AUDIO)) return bad("Allow the microphone first.");
+                if (!SpeechRecognizer.isRecognitionAvailable(act)) return bad("This phone has no speech recogniser. Turn on Google speech services.");
+                act.startForegroundService(new Intent(act, JarvisService.class).setAction("wake_start"));
+            } else if (JarvisService.instance != null) {
+                act.startService(new Intent(act, JarvisService.class).setAction("wake_stop"));
+            }
+        } catch (Throwable t) {
+            return bad("Could not change Hey Jarvis: " + t.getClass().getSimpleName());
+        }
+        return ok("wakeService", on);
+    }
+
     /* ---------- messages, calls, contacts, apps ---------- */
 
     /** Returns {display name, number} or null. */
@@ -478,11 +515,12 @@ public class Bridge {
     /* ---------- screen control (accessibility) ---------- */
 
     private JSONObject enableControl() throws Exception {
-        if (!confirm("Let Jarvis control your screen?",
-                "For the next 60 minutes Jarvis may read what is on screen and tap, type and swipe. Password fields are never read. Say stop or turn off the Accessibility service to end it.")) {
-            return bad("The user declined screen control.");
-        }
-        controlUntil = System.currentTimeMillis() + 60L * 60L * 1000L;
+        int choice = choose("Let Jarvis control your screen?",
+                "Jarvis may read what is on screen and tap, type and swipe, for 1 hour or 8 hours as you choose. A white ring shows each touch. Password fields are never read. Say stop or turn off the Accessibility service to end it.",
+                "Allow 8 hours");
+        if (choice == 0) return bad("The user declined screen control.");
+        final long hours = choice == 2 ? 8 : 1;
+        controlUntil = System.currentTimeMillis() + hours * 60L * 60L * 1000L;
         boolean serviceOn = JarvisAccessibility.instance != null;
         JSONObject o = ok();
         put(o, "serviceOn", serviceOn);
@@ -490,7 +528,7 @@ public class Bridge {
             launch(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
             put(o, "note", "Allowed. Now turn on 'Jarvis screen control' in the Accessibility screen that just opened. If it is greyed out on Android 13 or newer, open Jarvis App info, tap the three dots and choose Allow restricted settings.");
         } else {
-            put(o, "note", "Screen control is on for 60 minutes.");
+            put(o, "note", "Screen control is on for " + (hours == 8 ? "8 hours." : "60 minutes."));
         }
         return o;
     }
