@@ -7,6 +7,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.database.Cursor;
@@ -59,6 +60,7 @@ public class Bridge {
     Bridge(MainActivity act, WebView web) {
         this.act = act;
         this.web = web;
+        this.controlUntil = act.getSharedPreferences("jarvis_ctl", Context.MODE_PRIVATE).getLong("until", 0L);
     }
 
     /* ---------- entry point ---------- */
@@ -133,9 +135,19 @@ public class Bridge {
                 return notifications(a.optInt("limit", 15));
             case "enable_control":
                 return enableControl();
-            case "stop_control":
+            case "stop_control": {
                 controlUntil = 0;
+                saveControl();
+                JarvisAccessibility s = JarvisAccessibility.instance;
+                if (s != null) s.hud(null);
                 return ok();
+            }
+            case "hud": {
+                JarvisAccessibility s = JarvisAccessibility.instance;
+                if (s == null) return bad("Screen control is off.");
+                s.hud(a.optBoolean("on", true) ? a.optString("text", "Jarvis is working") : null);
+                return ok();
+            }
             case "screen":
                 return screen(a.optBoolean("shot", true));
             case "tap":
@@ -156,6 +168,12 @@ public class Bridge {
             default:
                 return bad("Unknown phone action: " + name);
         }
+    }
+
+    private void saveControl() {
+        SharedPreferences.Editor e = act.getSharedPreferences("jarvis_ctl", Context.MODE_PRIVATE).edit();
+        e.putLong("until", controlUntil);
+        e.apply();
     }
 
     /* ---------- json helpers ---------- */
@@ -360,10 +378,45 @@ public class Bridge {
                 break;
             case "app":
                 return launch(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + act.getPackageName())));
+            case "dnd":
+                action = "android.settings.ZEN_MODE_SETTINGS";
+                break;
+            case "nfc":
+                action = "android.settings.NFC_SETTINGS";
+                break;
+            case "mobile_data":
+                action = "android.settings.DATA_ROAMING_SETTINGS";
+                break;
+            case "hotspot":
+                action = "android.settings.WIRELESS_SETTINGS";
+                break;
+            case "apps":
+                action = "android.settings.MANAGE_APPLICATIONS_SETTINGS";
+                break;
+            case "storage":
+                action = "android.settings.INTERNAL_STORAGE_SETTINGS";
+                break;
+            case "date":
+                action = "android.settings.DATE_SETTINGS";
+                break;
+            case "language":
+                action = "android.settings.LOCALE_SETTINGS";
+                break;
+            case "security":
+                action = "android.settings.SECURITY_SETTINGS";
+                break;
+            case "volume_panel":
+                action = Build.VERSION.SDK_INT >= 29 ? "android.settings.panel.action.VOLUME" : Settings.ACTION_SOUND_SETTINGS;
+                break;
             default:
                 action = Settings.ACTION_SETTINGS;
         }
-        return launch(new Intent(action));
+        JSONObject r = launch(new Intent(action));
+        if (!r.optBoolean("ok") && !Settings.ACTION_SETTINGS.equals(action)) {
+            JSONObject r2 = launch(new Intent(Settings.ACTION_SETTINGS));
+            if (r2.optBoolean("ok")) return ok("note", "That exact page is not on this phone, so the main Settings screen was opened.");
+        }
+        return r;
     }
 
     private JSONObject clipboard(final String text) {
@@ -521,6 +574,7 @@ public class Bridge {
         if (choice == 0) return bad("The user declined screen control.");
         final long hours = choice == 2 ? 8 : 1;
         controlUntil = System.currentTimeMillis() + hours * 60L * 60L * 1000L;
+        saveControl();
         boolean serviceOn = JarvisAccessibility.instance != null;
         JSONObject o = ok();
         put(o, "serviceOn", serviceOn);

@@ -201,6 +201,12 @@ public class MainActivity extends Activity {
         if (a != null && a.pageLoaded) a.js("window.__jvWakeProblem&&window.__jvWakeProblem(" + JSONObject.quote(message) + ")");
     }
 
+    /** The STOP button on the floating caption was tapped: tell the page to end the running phone job. */
+    static void deliverStop() {
+        MainActivity a = current;
+        if (a != null && a.pageLoaded) a.js("window.__jvStop&&window.__jvStop()");
+    }
+
     /** Asks for runtime permissions (UI thread only), then runs ok or no. */
     void ensure(String[] perms, Runnable ok, Runnable no) {
         List<String> missing = new ArrayList<>();

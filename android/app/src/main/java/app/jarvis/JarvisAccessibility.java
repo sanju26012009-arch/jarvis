@@ -8,6 +8,8 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
@@ -18,12 +20,15 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Base64;
 import android.util.DisplayMetrics;
+import android.util.TypedValue;
 import android.view.Display;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
@@ -113,6 +118,85 @@ public class JarvisAccessibility extends AccessibilityService {
         });
     }
 
+    private View hudView;
+    private TextView hudText;
+    private final Runnable hudHide = () -> hud(null);
+
+    /** A small bar at the top of the screen saying what Jarvis is doing, with a STOP button the user can always tap. Null text hides it. */
+    void hud(final String text) {
+        ui.post(() -> {
+            try {
+                final WindowManager wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
+                if (wm == null) return;
+                ui.removeCallbacks(hudHide);
+                if (text == null || text.isEmpty()) {
+                    if (hudView != null) {
+                        try {
+                            wm.removeView(hudView);
+                        } catch (Throwable ignored) {
+                        }
+                        hudView = null;
+                        hudText = null;
+                    }
+                    return;
+                }
+                if (hudView == null) {
+                    final float d = getResources().getDisplayMetrics().density;
+                    LinearLayout row = new LinearLayout(this);
+                    row.setOrientation(LinearLayout.HORIZONTAL);
+                    row.setGravity(Gravity.CENTER_VERTICAL);
+                    GradientDrawable bg = new GradientDrawable();
+                    bg.setColor(Color.argb(228, 12, 14, 20));
+                    bg.setCornerRadius(26 * d);
+                    bg.setStroke(Math.max(1, Math.round(d)), Color.argb(90, 255, 255, 255));
+                    row.setBackground(bg);
+                    row.setPadding(Math.round(16 * d), Math.round(6 * d), Math.round(6 * d), Math.round(6 * d));
+                    TextView t = new TextView(this);
+                    t.setTextColor(Color.WHITE);
+                    t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                    t.setMaxLines(2);
+                    t.setMaxWidth(Math.round(220 * d));
+                    TextView stop = new TextView(this);
+                    stop.setText("STOP");
+                    stop.setTextColor(Color.WHITE);
+                    stop.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                    stop.setTypeface(null, Typeface.BOLD);
+                    stop.setGravity(Gravity.CENTER);
+                    GradientDrawable sbg = new GradientDrawable();
+                    sbg.setColor(Color.rgb(200, 40, 40));
+                    sbg.setCornerRadius(20 * d);
+                    stop.setBackground(sbg);
+                    stop.setPadding(Math.round(16 * d), Math.round(9 * d), Math.round(16 * d), Math.round(9 * d));
+                    stop.setOnClickListener(v -> {
+                        hud(null);
+                        MainActivity.deliverStop();
+                    });
+                    LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                    tl.rightMargin = Math.round(10 * d);
+                    row.addView(t, tl);
+                    row.addView(stop);
+                    WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                            WindowManager.LayoutParams.WRAP_CONTENT,
+                            WindowManager.LayoutParams.WRAP_CONTENT,
+                            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                                    | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                                    | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                            PixelFormat.TRANSLUCENT);
+                    lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+                    lp.y = Math.round(44 * d);
+                    wm.addView(row, lp);
+                    hudView = row;
+                    hudText = t;
+                }
+                hudText.setText(text);
+                ui.postDelayed(hudHide, 120000);
+            } catch (Throwable ignored) {
+                // The caption is a nice to have; a failure must never stop the job.
+            }
+        });
+    }
+
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
@@ -122,6 +206,7 @@ public class JarvisAccessibility extends AccessibilityService {
     @Override
     public boolean onUnbind(Intent intent) {
         instance = null;
+        hud(null);
         return super.onUnbind(intent);
     }
 
@@ -149,6 +234,13 @@ public class JarvisAccessibility extends AccessibilityService {
     synchronized String dump() {
         nodes.clear();
         AccessibilityNodeInfo root = getRootInActiveWindow();
+        for (int tries = 0; root == null && tries < 4; tries++) {
+            try {
+                Thread.sleep(250);
+            } catch (InterruptedException ignored) {
+            }
+            root = getRootInActiveWindow();
+        }
         if (root == null) return "(the screen cannot be read right now: it may be off, locked or a protected screen)";
         StringBuilder sb = new StringBuilder();
         sb.append("app=").append(root.getPackageName()).append('\n');
@@ -157,7 +249,7 @@ public class JarvisAccessibility extends AccessibilityService {
     }
 
     private void walk(AccessibilityNodeInfo n, StringBuilder sb, int depth) {
-        if (n == null || nodes.size() >= 160 || depth > 40) return;
+        if (n == null || nodes.size() >= 220 || depth > 40) return;
         if (!n.isVisibleToUser()) return;
         CharSequence t = n.getText();
         CharSequence d = n.getContentDescription();
@@ -178,10 +270,18 @@ public class JarvisAccessibility extends AccessibilityService {
                 if (!text.isEmpty()) sb.append(" \"").append(clip(text)).append('"');
                 if (!desc.isEmpty() && !desc.equals(text)) sb.append(" desc=\"").append(clip(desc)).append('"');
             }
+            if (Build.VERSION.SDK_INT >= 30) {
+                CharSequence sd = n.getStateDescription();
+                if (sd != null && sd.length() > 0) sb.append(" state=\"").append(clip(sd.toString())).append('"');
+            }
+            String vid = n.getViewIdResourceName();
+            if (vid != null && vid.indexOf('/') >= 0) sb.append(" id=").append(vid.substring(vid.lastIndexOf('/') + 1));
             if (n.isClickable()) sb.append(" click");
             if (n.isEditable()) sb.append(" edit");
             if (n.isScrollable()) sb.append(" scroll");
-            if (n.isChecked()) sb.append(" checked");
+            if (!n.isEnabled()) sb.append(" disabled");
+            if (n.isCheckable()) sb.append(n.isChecked() ? " switch=ON" : " switch=OFF");
+            else if (n.isChecked()) sb.append(" checked");
             sb.append(" @").append(r.centerX()).append(',').append(r.centerY()).append('\n');
         }
         for (int i = 0; i < n.getChildCount(); i++) walk(n.getChild(i), sb, depth + 1);
