@@ -22,6 +22,7 @@ public class JarvisService extends Service {
     static volatile boolean running = false;      // background mode
     static volatile boolean wakeEnabled = false;  // Hey Jarvis switched on
     static volatile JarvisService instance;
+    static volatile String caption = null;        // latest line to show in the notification
 
     private WakeWord wake;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -44,7 +45,10 @@ public class JarvisService extends Service {
                 .setSmallIcon(android.R.drawable.ic_btn_speak_now)
                 .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE))
                 .setOngoing(true);
-        if (wakeEnabled) {
+        String cap = caption;
+        if (cap != null) {
+            b.setContentTitle("Jarvis").setContentText(cap).setStyle(new Notification.BigTextStyle().bigText(cap));
+        } else if (wakeEnabled) {
             b.setContentTitle("Jarvis").setContentText("listening for hey jarvis");
         } else {
             b.setContentTitle("Jarvis is listening").setContentText("Tap to open. Turn it off inside Jarvis.");
@@ -98,6 +102,18 @@ public class JarvisService extends Service {
         return START_NOT_STICKY;
     }
 
+    /** Shows what Jarvis hears and says in the notification while the app is in the background. Empty text clears it. */
+    static void showCaption(String text) {
+        final JarvisService s = instance;
+        caption = (text == null || text.trim().isEmpty()) ? null : text.trim();
+        if (s == null || !(running || wakeEnabled)) return;
+        try {
+            NotificationManager nm = s.getSystemService(NotificationManager.class);
+            if (nm != null) nm.notify(1, s.notification());
+        } catch (Throwable ignored) {
+        }
+    }
+
     /** Called from the page: start or pause the Hey Jarvis listener. False when Hey Jarvis is not switched on. */
     static boolean setListening(boolean on) {
         final JarvisService s = instance;
@@ -122,6 +138,7 @@ public class JarvisService extends Service {
         running = false;
         wakeEnabled = false;
         instance = null;
+        caption = null;
         super.onDestroy();
     }
 }

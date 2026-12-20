@@ -142,6 +142,9 @@ public class Bridge {
                 if (s != null) s.hud(null);
                 return ok();
             }
+            case "caption":
+                JarvisService.showCaption(a.optString("text", ""));
+                return ok();
             case "hud": {
                 JarvisAccessibility s = JarvisAccessibility.instance;
                 if (s == null) return bad("Screen control is off.");
