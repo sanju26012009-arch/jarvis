@@ -14,7 +14,12 @@ A free voice assistant in the style of Tony Stark's J.A.R.V.I.S. It runs in the 
 - Android app: real SMS and calls, opening apps, reading notifications, and multi-step jobs inside other apps. Texts, calls and screen control each ask first.
 - Missions and research: it looks up how to do a hard task and plans from the tools it really has.
 - Skills: Jarvis writes new abilities for itself, and nothing runs until you read the code and approve it.
-- Self-update, 30 voices, five personalities, two brains and five themes.
+- Self-update, 30 voices, twelve personalities (butler, Friday, friend, calm, hype, Santa, Captain, Thunder, Spy, Coder, Teacher, Storyteller), two brains and six themes. The character personalities are original; each picks a matching voice from the 30 that Gemini offers. Jarvis does not copy any real actor's voice.
+- Santa mode and the Christmas look: red and green, gentle snow, a deep jolly voice.
+- Studio: pictures from a free online service (the description is sent to Pollinations) and code written by Gemini, with Run for HTML and JavaScript inside a sandbox that has no network, plus Copy and a saved history.
+- Phone agent (Android app): it reads the screen, plans one step at a time, taps, types and checks the result, with a caption bar and a red STOP button. It can change settings, play music or video, and open apps. It never types passwords or one-time codes.
+- Cooler and faster: the orb is capped at about 30 frames a second, draws nothing while hidden, has a Battery saver switch, and the app goes to standby after a quiet spell.
+- Background captions: when Jarvis is in another app, what you and Jarvis say shows in its notification (and on the overlay bar when screen control is on).
 - Orb look: a black screen with a turning dotted sphere and a one-word state label. The arc reactor screen is still available under Settings, Look.
 - Hey Jarvis (Android app, off by default): say "Hey Jarvis" and the job together, such as "Hey Jarvis, open YouTube and play funk music". A white ring shows each tap Jarvis makes.
 
@@ -24,6 +29,10 @@ You need a free Gemini API key from Google AI Studio. Paste it inside Jarvis und
 
 ## Honest status
 
-Version 5 and Android app 2.0 have been tested only against stand-ins for Google, Windows and the phone. The app file builds in GitHub Actions, but it has not yet been run with a real key on a real phone or laptop. Hey Jarvis has only been tested in a browser with a fake speech engine, not with a real phone recogniser.
+Jarvis is an assistant built on Google's free Gemini models, with its own tools. It is not a new AI model, and it is not GPT, Claude or any other product. Its answers are only as good as the Gemini models behind it and the free limits of your key.
+
+Version 7 and Android app 2.2 have been tested only against stand-ins for Google, Windows and the phone. The app file builds in GitHub Actions, but it has not yet been run with a real key on a real phone or laptop. The picture service, Hey Jarvis, the background notification captions and the phone agent on real apps are untested live.
 
 The Android app is signed with a new key on every build, so uninstall the old one before installing a new one. Play Protect may block the install because the app uses Accessibility and notification access; the manual explains how to get past that. Hey Jarvis mutes notification sounds while it listens, and on older phones the speech recogniser may send audio to Google. iPhone cannot allow native phone control; the web version still works there. Jarvis has no features for getting into other people's phones, accounts or Wi-Fi.
+
+Privacy policy: [privacy.html](https://sanju26012009-arch.github.io/jarvis/privacy.html). Notes on a possible Play Store release: [PLAYSTORE.md](PLAYSTORE.md).
