@@ -157,6 +157,11 @@ public class Bridge {
                 return tap(a);
             case "tap_text":
                 return tapText(a.optString("text"));
+            case "point": {
+                JarvisAccessibility s = needControl();
+                return s.point(a.optString("text", ""), a.has("index") ? a.optInt("index", -1) : -1)
+                        ? ok() : bad("Nothing on this screen matches that. Open the right page first.");
+            }
             case "type":
                 return typeText(a);
             case "swipe": {
