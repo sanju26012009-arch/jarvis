@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
 
     static volatile MainActivity current;
     static volatile String pendingWake;
+    static volatile boolean pendingListen;
 
     volatile boolean resumed = false;
     private volatile boolean pageLoaded = false;
@@ -53,6 +54,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         current = this;
+        if (getIntent() != null && getIntent().getBooleanExtra("listen", false)) pendingListen = true;
         WakeWord.restoreIfStuck(this);
         getWindow().setStatusBarColor(Color.parseColor("#02070E"));
         getWindow().setNavigationBarColor(Color.parseColor("#02070E"));
@@ -91,6 +93,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 pageLoaded = true;
                 flushWake(2500);
+                flushListen(2500);
             }
 
             @Override
@@ -160,11 +163,20 @@ public class MainActivity extends Activity {
         web.postDelayed(() -> js("window.__jvWake&&window.__jvWake(" + JSONObject.quote(w) + ")"), delayMs);
     }
 
+    /** The "Ask Jarvis" Quick Settings tile was tapped: tell the page to start listening. */
+    private void flushListen(long delayMs) {
+        if (!pendingListen || !pageLoaded || web == null) return;
+        pendingListen = false;
+        web.postDelayed(() -> js("window.__jvListen&&window.__jvListen()"), delayMs);
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        if (intent != null && intent.getBooleanExtra("listen", false)) pendingListen = true;
         flushWake(300);
+        flushListen(300);
     }
 
     /** "Hey Jarvis" was heard: hand the sentence to the page. */
