@@ -14,6 +14,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -116,6 +117,110 @@ public class JarvisAccessibility extends AccessibilityService {
                 // A missing ring must never stop a tap.
             }
         });
+    }
+
+
+    /** A glowing frame that pulses around an item the user asked about; it never takes touches. */
+    private static final class BoxView extends View {
+        private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float d;
+        private float t = 0f;
+
+        BoxView(Context c) {
+            super(c);
+            d = c.getResources().getDisplayMetrics().density;
+            line.setStyle(Paint.Style.STROKE);
+            line.setStrokeWidth(3 * d);
+            line.setColor(Color.WHITE);
+            halo.setStyle(Paint.Style.STROKE);
+            halo.setStrokeWidth(9 * d);
+            halo.setColor(Color.rgb(0, 200, 255));
+        }
+
+        void progress(float v) {
+            t = v;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float pulse = 0.5f + 0.5f * (float) Math.sin(t * Math.PI * 6);
+            float fade = t > 0.85f ? (1f - t) / 0.15f : 1f;
+            halo.setAlpha((int) ((70 + 110 * pulse) * fade));
+            line.setAlpha((int) (235 * fade));
+            float pad = 6 * d;
+            RectF box = new RectF(pad, pad, getWidth() - pad, getHeight() - pad);
+            c.drawRoundRect(box, 14 * d, 14 * d, halo);
+            c.drawRoundRect(box, 14 * d, 14 * d, line);
+        }
+    }
+
+    /** Draws the glowing frame around the given screen rectangle for about four seconds. Safe from any thread; never throws. */
+    void highlight(final Rect r) {
+        ui.post(() -> {
+            try {
+                final WindowManager wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
+                if (wm == null) return;
+                final float d = getResources().getDisplayMetrics().density;
+                final int pad = Math.round(10 * d);
+                final int min = Math.round(48 * d);
+                final int w = Math.max(r.width(), min) + 2 * pad;
+                final int h = Math.max(r.height(), min) + 2 * pad;
+                final BoxView v = new BoxView(this);
+                WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                        w, h,
+                        WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                                | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                        PixelFormat.TRANSLUCENT);
+                lp.gravity = Gravity.TOP | Gravity.START;
+                lp.x = r.centerX() - w / 2;
+                lp.y = r.centerY() - h / 2;
+                wm.addView(v, lp);
+                ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
+                a.setDuration(4000);
+                a.addUpdateListener(an -> v.progress((float) an.getAnimatedValue()));
+                a.addListener(new android.animation.AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(android.animation.Animator an) {
+                        try {
+                            wm.removeView(v);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                });
+                a.start();
+            } catch (Throwable ignored) {
+                // A missing highlight must never stop a job.
+            }
+        });
+    }
+
+    /** Finds an item by its text or description (or by the number from the last screen read) and highlights it without touching it. */
+    boolean point(String text, int index) {
+        Rect r = null;
+        if (index >= 0 && index < nodes.size()) {
+            r = new Rect();
+            nodes.get(index).getBoundsInScreen(r);
+        } else if (text != null && !text.isEmpty()) {
+            AccessibilityNodeInfo root = getRootInActiveWindow();
+            List<AccessibilityNodeInfo> found = root == null ? null : root.findAccessibilityNodeInfosByText(text);
+            if (found != null) {
+                for (AccessibilityNodeInfo n : found) {
+                    if (n.isVisibleToUser()) {
+                        r = new Rect();
+                        n.getBoundsInScreen(r);
+                        break;
+                    }
+                }
+            }
+        }
+        if (r == null || r.isEmpty()) return false;
+        highlight(r);
+        return true;
     }
 
     private View hudView;
