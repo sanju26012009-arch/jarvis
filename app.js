@@ -1,5 +1,5 @@
 'use strict';
-/* J.A.R.V.I.S v7: helpers, screen, voice-state UI, text model, actions and laptop control (phone.js, main.js and live.js load after this file) */
+/* J.A.R.V.I.S v8: helpers, screen, voice-state UI, text model, actions and laptop control (phone.js, main.js, live.js, v8.js and mem.js load after this file) */
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem('jv_' + k)) ?? d; } catch { return d; } };
@@ -7,7 +7,7 @@ const save = (k, v) => { try { localStorage.setItem('jv_' + k, JSON.stringify(v)
 const cfg = Object.assign({ name: '', lang: 'auto', voice: 'Charon', cc: '91', pin: '1234', key: '', safe: true, clap: true, sounds: true, facing: 'user', pcToken: '', onboarded: false, theme: 'arc', style: 'butler', model: 'auto', bvoice: '', look: 'orb', wakeword: false, eco: false, sleepmin: '5' }, load('cfg', {}));
 if (cfg.name === 'Boss') cfg.name = '';
 const saveCfg = () => save('cfg', cfg);
-const VERSION = 7;
+const VERSION = 8;
 let contacts = load('contacts', {}), notes = load('notes', []), reminders = load('reminders', []), memory = load('memory', []), routines = load('routines', []), skills = load('skills', []), pendingSkill = null;
 
 const LIVE_URL = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=';
