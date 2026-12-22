@@ -14,6 +14,16 @@ The phone agent works through an Accessibility service, and "read my notificatio
 
 The safest route is a separate "play" build of the app with the Accessibility service and the notification listener removed, leaving the voice assistant, Studio, SMS/call drafts and opening apps. This has NOT been built yet. The full build, with the phone agent, would stay available from GitHub for people who sideload it.
 
+## "High risk" warning from Play Protect
+
+Play Protect shows this for apps that do not come from the Play Store and that ask for powerful access. Jarvis asks for an Accessibility service, notification access and the microphone, and the GitHub builds are debug builds signed with a new key each time. Nothing here can promise the warning will disappear.
+
+What Android app 2.4 changed: it no longer asks for the permissions to send SMS, place calls or list all installed apps. Texts and calls now open the phone's own Messages app and dialer, and you tap Send or Call. Opening apps still works through a narrow query for launchable apps.
+
+What cannot be removed without losing the phone agent: the Accessibility service and notification access. Jarvis does not declare itself an accessibility tool for disabled users, because it is not one.
+
+Ways forward: tap More details, then Install anyway; later, a store build without the Accessibility service and notification listener (see above); and a stable release signing key (see below).
+
 ## Still to do before any submission
 
 1. Create a Google Play developer account (there is a one-time fee) and complete the identity checks it asks for.
