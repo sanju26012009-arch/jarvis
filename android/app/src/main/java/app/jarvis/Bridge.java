@@ -23,7 +23,6 @@ import android.provider.AlarmClock;
 import android.provider.ContactsContract;
 import android.provider.Settings;
 import android.speech.SpeechRecognizer;
-import android.telephony.SmsManager;
 import android.util.DisplayMetrics;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -296,8 +295,6 @@ public class Bridge {
         put(o, "screenControlService", JarvisAccessibility.instance != null);
         put(o, "screenControlAllowed", System.currentTimeMillis() < controlUntil);
         put(o, "notificationAccess", JarvisNotifications.instance != null);
-        put(o, "smsPermission", granted(Manifest.permission.SEND_SMS));
-        put(o, "callPermission", granted(Manifest.permission.CALL_PHONE));
         put(o, "contactsPermission", granted(Manifest.permission.READ_CONTACTS));
         put(o, "background", JarvisService.running);
         put(o, "wakeService", JarvisService.wakeEnabled);
@@ -514,19 +511,23 @@ public class Bridge {
         if (text.isEmpty()) return bad("The message is empty.");
         String[] who = resolve(a.optString("to"));
         if (who == null) return bad("No phone number found for '" + a.optString("to") + "'. Ask the user for the number.");
-        if (!perm(Manifest.permission.SEND_SMS)) return bad("SMS permission was not granted.");
-        if (!confirm("Jarvis wants to send an SMS", "To: " + who[0] + " (" + who[1] + ")\n\n" + text)) return bad("The user did not approve it on the phone.");
-        SmsManager sm = Build.VERSION.SDK_INT >= 31 ? act.getSystemService(SmsManager.class) : SmsManager.getDefault();
-        sm.sendMultipartTextMessage(who[1], null, sm.divideMessage(text), null, null);
-        return ok("sent_to", who[0]);
+        if (!confirm("Jarvis wants to write a text", "To: " + who[0] + " (" + who[1] + ")\n\n" + text + "\n\nThe Messages app opens with this ready. You tap Send.")) return bad("The user did not approve it on the phone.");
+        // Jarvis does not hold the SMS permission: the phone's own Messages app sends it when the user taps Send.
+        Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(who[1])));
+        i.putExtra("sms_body", text);
+        JSONObject r = launch(i);
+        if (r.optBoolean("ok")) put(r, "ready_for", who[0]);
+        return r;
     }
 
     private JSONObject placeCall(JSONObject a) throws Exception {
         String[] who = resolve(a.optString("to"));
         if (who == null) return bad("No phone number found for '" + a.optString("to") + "'. Ask the user for the number.");
-        boolean direct = perm(Manifest.permission.CALL_PHONE);
-        if (!confirm("Jarvis wants to call", who[0] + " (" + who[1] + ")")) return bad("The user did not approve it on the phone.");
-        return launch(new Intent(direct ? Intent.ACTION_CALL : Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(who[1]))));
+        if (!confirm("Jarvis wants to call", who[0] + " (" + who[1] + ")\n\nThe dialer opens with the number. You tap the green call button.")) return bad("The user did not approve it on the phone.");
+        // Jarvis does not hold the CALL_PHONE permission: the dialer places the call when the user taps it.
+        JSONObject r = launch(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(who[1]))));
+        if (r.optBoolean("ok")) put(r, "ready_for", who[0]);
+        return r;
     }
 
     private JSONObject apps(JSONObject a) {
