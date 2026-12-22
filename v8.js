@@ -68,7 +68,7 @@ function instantRoute(raw) {
   if ((m = t.match(/^(?:show\s+me\s+where|where\s+is|point\s+(?:at|to)|highlight)\s+(?:the\s+)?(.{2,40}?)(?:\s+is)?$/i))) return () => ctl('point', { text: m[1] }, 'Here it is.');
   if ((m = t.match(/^(?:tap|click|press|select)\s+(?:on\s+)?(?:the\s+)?(.{1,40})$/i)) && !DANGER.test(m[1])) return () => ctl('tap_text', { text: m[1] }, 'Done.');
   if ((m = t.match(/^play\s+(.{2,60}?)(?:\s+on\s+(youtube\s+music|youtube|spotify))?$/i)) && !/^(?:it|the|some)$/i.test(m[1])) return async () => { const r = await phonePlay(m[1], m[2] || ''); return /^Done/.test(r) ? 'Playing.' : r; };
-  if ((m = t.match(/^call\s+(.{2,30})$/i))) return async () => { const r = await TOOLS.phone_call.run({ to: m[1] }); return r === 'Calling now.' ? r : null; };
+  if ((m = t.match(/^call\s+(.{2,30})$/i))) return async () => { const r = await TOOLS.phone_call.run({ to: m[1] }); return /^(?:Calling now|The dialer is open)/.test(r) ? r : null; };
   if ((m = t.match(/^(?:open|launch|start)\s+(?:the\s+)?(.{2,40})$/i)) && !DANGER.test(m[1])) return async () => { const r = await nat('apps', { open: m[1] }); return r.ok ? 'Opened ' + (r.opened || m[1]) + '.' : null; };
   return null;
 }
