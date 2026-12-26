@@ -7,7 +7,7 @@ const save = (k, v) => { try { localStorage.setItem('jv_' + k, JSON.stringify(v)
 const cfg = Object.assign({ name: '', lang: 'auto', voice: 'Charon', cc: '91', pin: '1234', key: '', safe: true, clap: true, sounds: true, facing: 'user', pcToken: '', onboarded: false, theme: 'arc', style: 'butler', model: 'auto', bvoice: '', look: 'orb', wakeword: false, eco: false, sleepmin: '5' }, load('cfg', {}));
 if (cfg.name === 'Boss') cfg.name = '';
 const saveCfg = () => save('cfg', cfg);
-const VERSION = 10;
+const VERSION = 11;
 let contacts = load('contacts', {}), notes = load('notes', []), reminders = load('reminders', []), memory = load('memory', []), routines = load('routines', []), skills = load('skills', []), pendingSkill = null;
 
 const LIVE_URL = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=';
